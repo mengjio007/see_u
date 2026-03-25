@@ -1,0 +1,199 @@
+services:
+  # ========== 基础设施 ==========
+  mysql:
+    image: mysql:8.0
+    container_name: seeu-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: see_u
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - seeu-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: seeu-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - seeu-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ========== 微服务 ==========
+  user-service:
+    build:
+      context: ./user-service
+      dockerfile: Dockerfile
+    container_name: seeu-user-service
+    ports:
+      - "8000:8000"
+      - "9000:9000"
+    environment:
+      - DB_SOURCE=root:root123@tcp(mysql:3306)/see_u_user?charset=utf8mb4&parseTime=True&loc=Local
+      - REDIS_ADDR=redis:6379
+      - JWT_SECRET=seeu-secret-key-2024
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - seeu-network
+    restart: unless-stopped
+
+  room-service:
+    build:
+      context: ./room-service
+      dockerfile: Dockerfile
+    container_name: seeu-room-service
+    ports:
+      - "8001:8001"
+      - "9001:9001"
+    environment:
+      - DB_SOURCE=root:root123@tcp(mysql:3306)/see_u_room?charset=utf8mb4&parseTime=True&loc=Local
+      - REDIS_ADDR=redis:6379
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - seeu-network
+    restart: unless-stopped
+
+  live-service:
+    build:
+      context: ./live-service
+      dockerfile: Dockerfile
+    container_name: seeu-live-service
+    ports:
+      - "8002:8002"
+      - "9002:9002"
+    environment:
+      - DB_SOURCE=root:root123@tcp(mysql:3306)/see_u_live?charset=utf8mb4&parseTime=True&loc=Local
+      - REDIS_ADDR=redis:6379
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - seeu-network
+    restart: unless-stopped
+
+  danmaku-service:
+    build:
+      context: ./danmaku-service
+      dockerfile: Dockerfile
+    container_name: seeu-danmaku-service
+    ports:
+      - "9003:9003"
+    environment:
+      - REDIS_ADDR=redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - seeu-network
+    restart: unless-stopped
+
+  wallet-service:
+    build:
+      context: ./wallet-service
+      dockerfile: Dockerfile
+    container_name: seeu-wallet-service
+    ports:
+      - "9005:9005"
+    environment:
+      - DB_SOURCE=root:root123@tcp(mysql:3306)/see_u_wallet?charset=utf8mb4&parseTime=True&loc=Local
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - seeu-network
+    restart: unless-stopped
+
+  gift-service:
+    build:
+      context: ./gift-service
+      dockerfile: Dockerfile
+    container_name: seeu-gift-service
+    ports:
+      - "9004:9004"
+    environment:
+      - DB_SOURCE=root:root123@tcp(mysql:3306)/see_u_gift?charset=utf8mb4&parseTime=True&loc=Local
+      - WALLET_ADDR=wallet-service:9005
+    depends_on:
+      mysql:
+        condition: service_healthy
+      wallet-service:
+        condition: service_started
+    networks:
+      - seeu-network
+    restart: unless-stopped
+
+  im-service:
+    build:
+      context: ./im-service
+      dockerfile: Dockerfile
+    container_name: seeu-im-service
+    ports:
+      - "9006:9006"
+    environment:
+      - DB_SOURCE=root:root123@tcp(mysql:3306)/see_u_im?charset=utf8mb4&parseTime=True&loc=Local
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - seeu-network
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: seeu-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - USER_SERVICE=user-service:9000
+      - ROOM_SERVICE=room-service:9001
+      - LIVE_SERVICE=live-service:9002
+      - DANMAKU_SERVICE=danmaku-service:9003
+      - GIFT_SERVICE=gift-service:9004
+      - WALLET_SERVICE=wallet-service:9005
+      - IM_SERVICE=im-service:9006
+    depends_on:
+      - user-service
+      - room-service
+      - live-service
+      - danmaku-service
+      - gift-service
+      - wallet-service
+      - im-service
+    networks:
+      - seeu-network
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+  redis_data:
+
+networks:
+  seeu-network:
+    driver: bridge
