@@ -1,0 +1,13 @@
+server:
+  http:
+    addr: "0.0.0.0:8080"
+    timeout: 5s
+
+endpoints:
+  user_service: "user-service:9000"
+  room_service: "room-service:9001"
+  live_service: "live-service:9002"
+  danmaku_service: "danmaku-service:9003"
+  gift_service: "gift-service:9004"
+  wallet_service: "wallet-service:9005"
+  im_service: "im-service:9006"
