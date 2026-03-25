@@ -1,0 +1,9 @@
+server:
+  grpc:
+    addr: "0.0.0.0:9005"
+
+data:
+  database:
+    source: "root:password@tcp(127.0.0.1:3306)/see_u_gift?charset=utf8mb4&parseTime=True&loc=Local"
+    max_idle: 10
+    max_open: 100
