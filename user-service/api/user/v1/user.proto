@@ -1,0 +1,200 @@
+syntax = "proto3";
+
+package user.v1;
+
+option go_package = "github.com/see_u/user-service/api/user/v1;v1";
+
+import "google/api/annotations.proto";
+
+service User {
+  // 认证
+  rpc Register(RegisterRequest) returns (TokenReply) {
+    option (google.api.http) = {
+      post: "/v1/auth/register"
+      body: "*"
+    };
+  }
+  
+  rpc Login(LoginRequest) returns (TokenReply) {
+    option (google.api.http) = {
+      post: "/v1/auth/login"
+      body: "*"
+    };
+  }
+  
+  rpc RefreshToken(RefreshTokenRequest) returns (TokenReply) {
+    option (google.api.http) = {
+      post: "/v1/auth/refresh"
+      body: "*"
+    };
+  }
+  
+  rpc Logout(LogoutRequest) returns (LogoutReply) {
+    option (google.api.http) = {
+      post: "/v1/auth/logout"
+      body: "*"
+    };
+  }
+  
+  rpc VerifyToken(VerifyTokenRequest) returns (VerifyTokenReply) {
+    option (google.api.http) = {
+      post: "/v1/auth/verify"
+      body: "*"
+    };
+  }
+
+  // 用户信息
+  rpc GetProfile(GetProfileRequest) returns (UserProfile) {
+    option (google.api.http) = {
+      get: "/v1/users/{user_id}"
+    };
+  }
+  
+  rpc UpdateProfile(UpdateProfileRequest) returns (UserProfile) {
+    option (google.api.http) = {
+      put: "/v1/users/{user_id}"
+      body: "*"
+    };
+  }
+  
+  rpc GetUserByIds(GetUserByIdsRequest) returns (GetUserByIdsReply) {
+    option (google.api.http) = {
+      post: "/v1/users/batch"
+      body: "*"
+    };
+  }
+
+  // 社交关系
+  rpc Follow(FollowRequest) returns (FollowReply) {
+    option (google.api.http) = {
+      post: "/v1/users/{user_id}/follow"
+      body: "*"
+    };
+  }
+  
+  rpc Unfollow(UnfollowRequest) returns (UnfollowReply) {
+    option (google.api.http) = {
+      post: "/v1/users/{user_id}/unfollow"
+      body: "*"
+    };
+  }
+  
+  rpc GetFollowList(GetFollowListRequest) returns (GetFollowListReply) {
+    option (google.api.http) = {
+      get: "/v1/users/{user_id}/following"
+    };
+  }
+  
+  rpc GetFansList(GetFansListRequest) returns (GetFansListReply) {
+    option (google.api.http) = {
+      get: "/v1/users/{user_id}/fans"
+    };
+  }
+}
+
+// ========== 认证 ==========
+
+message RegisterRequest {
+  string phone = 1;
+  string password = 2;
+}
+
+message LoginRequest {
+  string phone = 1;
+  string password = 2;
+}
+
+message TokenReply {
+  string access_token = 1;
+  string refresh_token = 2;
+  int64 expires_in = 3;
+  UserProfile user = 4;
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message LogoutRequest {
+  string access_token = 1;
+}
+
+message LogoutReply {}
+
+message VerifyTokenRequest {
+  string access_token = 1;
+}
+
+message VerifyTokenReply {
+  bool valid = 1;
+  int64 user_id = 2;
+}
+
+// ========== 用户信息 ==========
+
+message GetProfileRequest {
+  int64 user_id = 1;
+}
+
+message UserProfile {
+  int64 user_id = 1;
+  string nickname = 2;
+  string avatar = 3;
+  string bio = 4;
+  int64 followers_count = 5;
+  int64 following_count = 6;
+  int64 created_at = 7;
+}
+
+message UpdateProfileRequest {
+  int64 user_id = 1;
+  string nickname = 2;
+  string avatar = 3;
+  string bio = 4;
+}
+
+message GetUserByIdsRequest {
+  repeated int64 user_ids = 1;
+}
+
+message GetUserByIdsReply {
+  repeated UserProfile users = 1;
+}
+
+// ========== 社交关系 ==========
+
+message FollowRequest {
+  int64 user_id = 1;
+  int64 follow_id = 2;
+}
+
+message FollowReply {}
+
+message UnfollowRequest {
+  int64 user_id = 1;
+  int64 follow_id = 2;
+}
+
+message UnfollowReply {}
+
+message GetFollowListRequest {
+  int64 user_id = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+message GetFollowListReply {
+  repeated UserProfile users = 1;
+  int64 total = 2;
+}
+
+message GetFansListRequest {
+  int64 user_id = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+message GetFansListReply {
+  repeated UserProfile users = 1;
+  int64 total = 2;
+}

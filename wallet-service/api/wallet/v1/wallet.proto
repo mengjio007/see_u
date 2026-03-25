@@ -1,0 +1,152 @@
+syntax = "proto3";
+
+package wallet.v1;
+
+option go_package = "github.com/see_u/wallet-service/api/wallet/v1;v1";
+
+import "google/api/annotations.proto";
+
+service Wallet {
+  // 账户管理
+  rpc CreateAccount(CreateAccountRequest) returns (AccountInfo);
+  rpc GetAccount(GetAccountRequest) returns (AccountInfo);
+  rpc GetAccounts(GetAccountsRequest) returns (GetAccountsReply);
+  
+  // 资金操作
+  rpc Deduct(DeductRequest) returns (DeductReply);
+  rpc Recharge(RechargeRequest) returns (RechargeReply);
+  rpc Transfer(TransferRequest) returns (TransferReply);
+  rpc Freeze(FreezeRequest) returns (FreezeReply);
+  rpc Unfreeze(UnfreezeRequest) returns (UnfreezeReply);
+  
+  // 流水查询
+  rpc GetLedger(GetLedgerRequest) returns (GetLedgerReply);
+}
+
+message AccountInfo {
+  int64 account_id = 1;
+  int64 user_id = 2;
+  int64 balance = 3;       // 可用余额(分)
+  int64 frozen = 4;        // 冻结金额(分)
+  int64 total_income = 5;  // 累计收入
+  int64 total_expense = 6; // 累计支出
+  int64 created_at = 7;
+  int64 updated_at = 8;
+}
+
+message CreateAccountRequest {
+  int64 user_id = 1;
+}
+
+message GetAccountRequest {
+  int64 user_id = 1;
+}
+
+message GetAccountsRequest {
+  repeated int64 user_ids = 1;
+}
+
+message GetAccountsReply {
+  repeated AccountInfo accounts = 1;
+}
+
+message DeductRequest {
+  string request_id = 1;   // 幂等键
+  int64 user_id = 2;
+  int64 amount = 3;        // 扣款金额(分)
+  string biz_type = 4;     // 业务类型: gift/withdraw
+  string biz_id = 5;       // 业务单号
+  string description = 6;
+}
+
+message DeductReply {
+  bool success = 1;
+  int64 balance = 2;
+  string message = 3;
+}
+
+message RechargeRequest {
+  string request_id = 1;
+  int64 user_id = 2;
+  int64 amount = 3;
+  string biz_type = 4;
+  string biz_id = 5;
+  string description = 6;
+}
+
+message RechargeReply {
+  bool success = 1;
+  int64 balance = 2;
+}
+
+message TransferRequest {
+  string request_id = 1;
+  int64 from_user_id = 2;
+  int64 to_user_id = 3;
+  int64 amount = 4;
+  string biz_type = 5;
+  string biz_id = 6;
+  string description = 7;
+}
+
+message TransferReply {
+  bool success = 1;
+  int64 from_balance = 2;
+  int64 to_balance = 3;
+}
+
+message FreezeRequest {
+  string request_id = 1;
+  int64 user_id = 2;
+  int64 amount = 3;
+  string biz_type = 4;
+  string biz_id = 5;
+}
+
+message FreezeReply {
+  bool success = 1;
+  int64 balance = 2;
+  int64 frozen = 3;
+}
+
+message UnfreezeRequest {
+  string request_id = 1;
+  int64 user_id = 2;
+  int64 amount = 3;
+  bool deduct = 4;  // 是否同时扣款
+  string biz_type = 5;
+  string biz_id = 6;
+}
+
+message UnfreezeReply {
+  bool success = 1;
+  int64 balance = 2;
+  int64 frozen = 3;
+}
+
+message GetLedgerRequest {
+  int64 user_id = 1;
+  int64 start_time = 2;
+  int64 end_time = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+}
+
+message GetLedgerReply {
+  repeated LedgerItem items = 1;
+  int64 total = 2;
+}
+
+message LedgerItem {
+  int64 id = 1;
+  string request_id = 2;
+  int64 user_id = 3;
+  int32 type = 4;          // 1扣款 2充值 3转入 4转出
+  int64 amount = 5;
+  int64 balance_before = 6;
+  int64 balance_after = 7;
+  string biz_type = 8;
+  string biz_id = 9;
+  string description = 10;
+  int64 created_at = 11;
+}
