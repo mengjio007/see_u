@@ -1,0 +1,143 @@
+syntax = "proto3";
+
+package room.v1;
+
+option go_package = "github.com/see_u/room-service/api/room/v1;v1";
+
+import "google/api/annotations.proto";
+
+service Room {
+  // 房间管理
+  rpc CreateRoom(CreateRoomRequest) returns (RoomInfo);
+  rpc GetRoom(GetRoomRequest) returns (RoomInfo);
+  rpc UpdateRoom(UpdateRoomRequest) returns (RoomInfo);
+  rpc DeleteRoom(DeleteRoomRequest) returns (DeleteRoomReply);
+  rpc ListRooms(ListRoomsRequest) returns (ListRoomsReply);
+  
+  // 直播状态
+  rpc StartLive(StartLiveRequest) returns (StartLiveReply);
+  rpc StopLive(StopLiveRequest) returns (StopLiveReply);
+  rpc GetLiveStatus(GetLiveStatusRequest) returns (GetLiveStatusReply);
+  
+  // 观众
+  rpc EnterRoom(EnterRoomRequest) returns (EnterRoomReply);
+  rpc LeaveRoom(LeaveRoomRequest) returns (LeaveRoomReply);
+  rpc GetOnlineCount(GetOnlineCountRequest) returns (GetOnlineCountReply);
+}
+
+// 房间信息
+message RoomInfo {
+  int64 room_id = 1;
+  int64 owner_id = 2;
+  string title = 3;
+  string cover = 4;
+  string category = 5;
+  repeated string tags = 6;
+  int32 status = 7;  // 0关闭 1直播中 2未开播
+  int64 online_count = 8;
+  int64 total_viewers = 9;
+  int64 created_at = 10;
+  int64 updated_at = 11;
+}
+
+// 创建房间
+message CreateRoomRequest {
+  int64 owner_id = 1;
+  string title = 2;
+  string cover = 3;
+  string category = 4;
+  repeated string tags = 5;
+}
+
+// 获取房间
+message GetRoomRequest {
+  int64 room_id = 1;
+}
+
+// 更新房间
+message UpdateRoomRequest {
+  int64 room_id = 1;
+  int64 owner_id = 2;
+  string title = 3;
+  string cover = 4;
+  string category = 5;
+  repeated string tags = 6;
+}
+
+// 删除房间
+message DeleteRoomRequest {
+  int64 room_id = 1;
+  int64 owner_id = 2;
+}
+
+message DeleteRoomReply {}
+
+// 房间列表
+message ListRoomsRequest {
+  string category = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+  int32 status = 4;  // 状态筛选
+}
+
+message ListRoomsReply {
+  repeated RoomInfo rooms = 1;
+  int64 total = 2;
+}
+
+// 开播
+message StartLiveRequest {
+  int64 room_id = 1;
+  int64 owner_id = 2;
+}
+
+message StartLiveReply {
+  string push_url = 1;   // 推流地址
+  string stream_key = 2; // 流密钥
+}
+
+// 关播
+message StopLiveRequest {
+  int64 room_id = 1;
+  int64 owner_id = 2;
+}
+
+message StopLiveReply {}
+
+// 直播状态
+message GetLiveStatusRequest {
+  int64 room_id = 1;
+}
+
+message GetLiveStatusReply {
+  int32 status = 1;
+  int64 online_count = 2;
+  int64 duration = 3;  // 直播时长(秒)
+}
+
+// 进入房间
+message EnterRoomRequest {
+  int64 room_id = 1;
+  int64 user_id = 2;
+}
+
+message EnterRoomReply {
+  string play_url = 1;  // 拉流地址
+}
+
+// 离开房间
+message LeaveRoomRequest {
+  int64 room_id = 1;
+  int64 user_id = 2;
+}
+
+message LeaveRoomReply {}
+
+// 在线人数
+message GetOnlineCountRequest {
+  int64 room_id = 1;
+}
+
+message GetOnlineCountReply {
+  int64 count = 1;
+}

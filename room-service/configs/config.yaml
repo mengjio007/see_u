@@ -1,0 +1,21 @@
+server:
+  http:
+    addr: "0.0.0.0:8001"
+    timeout: 1s
+  grpc:
+    addr: "0.0.0.0:9001"
+    timeout: 1s
+
+data:
+  database:
+    source: "root:password@tcp(127.0.0.1:3306)/see_u_room?charset=utf8mb4&parseTime=True&loc=Local"
+    max_idle: 10
+    max_open: 100
+  redis:
+    addr: "127.0.0.1:6379"
+    password: ""
+    db: 1
+  live:
+    rtmp_base_url: "rtmp://live.example.com/live"
+    play_base_url: "https://live.example.com/live"
+    secret: "your-stream-secret"
